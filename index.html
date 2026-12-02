@@ -539,6 +539,8 @@ function listaFeriados() {
 }
 function desenharFeriados() {
   var alvo = document.getElementById('cartaoFeriados'); if (!alvo) return;
+  // sem os feriados locais ainda (primeira visita): espera a leitura para não mostrar só os nacionais e depois trocar
+  if (!DADOS_PORTAL && ESTADO_PORTAL !== 'erro') { alvo.innerHTML = '<div class="vazio">Carregando...</div>'; return; }
   var hoje = isoDe(new Date()), base = dataDeIso(hoje);
   var prox = listaFeriados().filter(function(f) { return f.d >= hoje; }).slice(0, 4);
   alvo.innerHTML = '<div class="fer-lista">' + prox.map(function(f) {
@@ -645,7 +647,7 @@ function carregarPortal() {
     clearTimeout(tempo);
     delete window[nome];
     if (tag.parentNode) tag.parentNode.removeChild(tag);
-    if (ok) { DADOS_PORTAL = dados; ESTADO_PORTAL = ''; } else if (!DADOS_PORTAL) { ESTADO_PORTAL = 'erro'; }
+    if (ok) { DADOS_PORTAL = dados; ESTADO_PORTAL = ''; try { localStorage.setItem('nacPortalDados', JSON.stringify(dados)); } catch (e) {} } else if (!DADOS_PORTAL) { ESTADO_PORTAL = 'erro'; }
     desenharProducao(); desenharFeriados();
   };
   var tempo = setTimeout(function() { fim(false); }, 20000);
@@ -655,6 +657,8 @@ function carregarPortal() {
   document.head.appendChild(tag);
 }
 function iniciarCartoesHome() {
+  // mostra na hora os últimos dados guardados neste navegador (feriados locais e produção); a leitura nova atualiza em seguida
+  if (!DADOS_PORTAL) { try { var g = JSON.parse(localStorage.getItem('nacPortalDados') || 'null'); if (g && g.dias) DADOS_PORTAL = g; } catch (e) {} }
   desenharFeriados();
   desenharProducao();
   carregarPortal();
