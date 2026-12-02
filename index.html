@@ -108,6 +108,11 @@
     .tiles { flex:1; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
     .tile { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:104px; text-decoration:none; color:#fff; cursor:pointer; font-family:inherit; background:linear-gradient(160deg,#0d3260,#082542); border:1px solid #082542; border-top:3px solid #d7b14a; border-radius:12px; padding:15px 12px; text-align:center; box-shadow:0 4px 10px rgba(8,37,66,.22); transition:box-shadow .15s, transform .15s, border-color .15s; }
     .duo > section > .tile { flex:1; border-color:#d7b14a; border-top-width:4px; }
+    .duo > section > .tile { position:relative; overflow:hidden; }
+    .duo > section > .tile:after { content:""; position:absolute; top:0; left:-40%; width:30%; height:100%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent); animation:briCentral 3.5s ease-in-out infinite; pointer-events:none; }
+    .duo > section > .tile > * { position:relative; z-index:1; }
+    @keyframes briCentral { 0%,55% { left:-40%; } 100% { left:130%; } }
+    @media (prefers-reduced-motion:reduce) { .duo > section > .tile:after { animation:none; } }
     .tile:hover, .tile:focus { border-color:#d7b14a; box-shadow:0 10px 22px rgba(8,37,66,.34); transform:translateY(-3px); outline:none; }
     .tile b { display:block; font-size:14px; margin-top:6px; }
     .tile small { display:block; margin-top:3px; font-size:11.5px; color:#c9d6e6; line-height:1.35; }
