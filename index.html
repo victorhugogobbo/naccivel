@@ -73,6 +73,27 @@
     .barra.andamento .bb { background:repeating-linear-gradient(45deg,#8fb0dc,#8fb0dc 5px,#b4cbe8 5px,#b4cbe8 10px); }
     .barra.maior .bb { background:#c9a227; }
     .dias { display:flex; gap:4px; margin-top:4px; }
+    .barras { position:relative; }
+    .barra.vazia .bb { height:6px !important; background:#eef1f5; }
+    .pr-med { position:absolute; left:0; right:0; border-top:2px dashed #d7b14a; pointer-events:none; }
+    .pr-med span { position:absolute; right:0; top:-17px; font-size:10px; font-weight:bold; color:#8a5a00; background:#fff; padding:0 4px; }
+    .dias span.h { color:#082542; font-weight:bold; }
+    .pr-leg { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11px; color:#667085; margin-top:10px; }
+    .pr-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+    .fer-it.prox { position:relative; border:2px solid #d7b14a; background:#fffcf2; }
+    .fer-it.prox:after { content:"Próximo"; position:absolute; top:-9px; right:10px; background:#d7b14a; color:#082542; font:bold 10px Arial,sans-serif; padding:2px 8px; border-radius:999px; }
+    .mpBtn { display:inline-flex; align-items:center; justify-content:space-between; gap:10px; min-width:170px; padding:7px 10px; border:1px solid #cfd6e1; border-radius:8px; background:#fff; color:#172033; font:13px Arial,sans-serif; cursor:pointer; }
+    .mpBtn:hover { border-color:#9fb0c8; }
+    .mpCx { position:fixed; z-index:2147483000; background:#fff; border:1px solid #cfd6e1; border-radius:12px; padding:12px; box-shadow:0 10px 28px rgba(8,37,66,.22); width:272px; font-family:Arial,sans-serif; }
+    .mpCx .an { display:flex; align-items:center; justify-content:space-between; font-weight:bold; color:#082542; margin-bottom:10px; font-size:14px; }
+    .mpCx .an button { border:0; background:#f2f4f7; border-radius:6px; width:28px; height:28px; cursor:pointer; font-weight:bold; color:#082542; padding:0; font-size:15px; }
+    .mpCx .an button:disabled { opacity:.3; cursor:not-allowed; }
+    .mpCx .gr { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+    .mpCx .gr button { border:0; border-radius:8px; padding:10px 0; font-size:13px; font-weight:bold; background:#f5f7fb; color:#344054; cursor:pointer; }
+    .mpCx .gr button:hover:not(:disabled):not(.on) { background:#e3e8ef; }
+    .mpCx .gr button:disabled { color:#c3cad5; background:#fafbfc; cursor:not-allowed; }
+    .mpCx .gr button.on { background:#082542; color:#fff; box-shadow:inset 0 -3px 0 #d7b14a; }
+
     .dias span { flex:1; min-width:0; text-align:center; font-size:10px; color:#667085; }
     .pr-rodape { margin-top:10px; font-size:11.5px; color:#667085; }
     @media (max-width:640px){ .barra .bv { display:none; } .pr-nums { grid-template-columns:1fr 1fr 1fr; } .pr-num b { font-size:16px; } }
@@ -523,7 +544,7 @@ function desenharFeriados() {
   alvo.innerHTML = '<div class="fer-lista">' + prox.map(function(f) {
     var dt = dataDeIso(f.d), dias = Math.round((dt - base) / 86400000);
     var quando = dias === 0 ? 'Hoje' : (dias === 1 ? 'Amanhã' : 'Em ' + dias + ' dias');
-    return '<div class="fer-it' + (dias === 0 ? ' hoje' : '') + '"><div class="fd">' + DIAS_SEM[dt.getDay()] + ', ' + p2(dt.getDate()) + '/' + p2(dt.getMonth() + 1) + '</div><div class="fn">' + esc(f.n) + '</div><div class="fq">' + quando + '</div></div>';
+    return '<div class="fer-it' + (dias === 0 ? ' hoje' : (f === prox[0] ? ' prox' : '')) + '"><div class="fd">' + DIAS_SEM[dt.getDay()] + ', ' + p2(dt.getDate()) + '/' + p2(dt.getMonth() + 1) + '</div><div class="fn">' + esc(f.n) + '</div><div class="fq">' + quando + '</div></div>';
   }).join('') + '</div>';
 }
 
@@ -553,8 +574,8 @@ function desenharProducao() {
   var somaCobrada = doMes.reduce(function(t, d) { return t + ((d === hoje && hora < 18) ? 0 : dias[d]); }, 0);
   var media = cobrados ? Math.round(somaCobrada / cobrados) : 0;
 
-  var h = '<div class="pr-topo"><b>Total finalizado por dia</b><select onchange="trocarMes(this.value)">' +
-    lista.map(function(m) { return '<option value="' + m + '"' + (m === MES_SEL ? ' selected' : '') + '>' + rot(m) + '</option>'; }).join('') + '</select></div>';
+  MESES_DISP = meses;
+  var h = '<div class="pr-topo"><b>Total finalizado por dia</b><button type="button" class="mpBtn" id="mpBtn" onclick="abrirMesPortal()"><span>' + rot(MES_SEL).toLowerCase() + '</span><span>📅</span></button></div>';
 
   if (!doMes.length) {
     h += '<div class="vazio">Sem registros neste mês.</div>';
@@ -562,13 +583,28 @@ function desenharProducao() {
     h += '<div class="pr-nums"><div class="pr-num"><b>' + fmt(total) + '</b><span>Total do mês</span></div>' +
       '<div class="pr-num"><b>' + fmt(media) + '</b><span>Média por dia útil</span></div>' +
       '<div class="pr-num"><b>' + fmt(maior) + '</b><span>Maior dia (' + p2(dataDeIso(maxDia).getDate()) + '/' + p2(dataDeIso(maxDia).getMonth() + 1) + ')</span></div></div>';
-    h += '<div class="barras">' + doMes.map(function(d) {
+    // todos os dias úteis do mês (seg. a sex., sem feriados/recesso) + qualquer dia com produção; os que ainda não têm número ficam como um tracinho
+    var naoUtil = {};
+    listaFeriados().forEach(function(f) {
+      naoUtil[f.d] = true;
+      var m = String(f.n || '').match(/até (\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) { var fim = m[3] + '-' + m[2] + '-' + m[1], dd = dataDeIso(f.d); while (isoDe(dd) <= fim) { naoUtil[isoDe(dd)] = true; dd.setDate(dd.getDate() + 1); } }
+    });
+    var p = MES_SEL.split('-'), dia = new Date(Number(p[0]), Number(p[1]) - 1, 1), todos = {};
+    while (dia.getMonth() === Number(p[1]) - 1) { var iso = isoDe(dia); if (dia.getDay() > 0 && dia.getDay() < 6 && !naoUtil[iso]) todos[iso] = true; dia.setDate(dia.getDate() + 1); }
+    doMes.forEach(function(d) { todos[d] = true; });
+    var eixo = Object.keys(todos).sort();
+    h += '<div class="barras">' + eixo.map(function(d) {
+      var dt = dataDeIso(d), tem = dias[d] !== undefined;
+      if (!tem) return '<div class="barra vazia" title="' + p2(dt.getDate()) + '/' + p2(dt.getMonth() + 1) + '"><div class="bb"></div></div>';
       var v = dias[d], alt = Math.max(4, Math.round(v / maior * 130));
       var and = d === hoje && hora < 18;
-      var dt = dataDeIso(d);
       return '<div class="barra' + (d === maxDia ? ' maior' : '') + (and ? ' andamento' : '') + '" title="' + p2(dt.getDate()) + '/' + p2(dt.getMonth() + 1) + ': ' + fmt(v) + (and ? ' (em andamento)' : '') + '"><span class="bv">' + fmt(v) + '</span><div class="bb" style="height:' + alt + 'px"></div></div>';
-    }).join('') + '</div>';
-    h += '<div class="dias">' + doMes.map(function(d) { return '<span>' + Number(d.slice(8, 10)) + '</span>'; }).join('') + '</div>';
+    }).join('') + (media ? '<div class="pr-med" style="bottom:' + Math.round(media / maior * 130) + 'px"><span>média ' + fmt(media) + '</span></div>' : '') + '</div>';
+    h += '<div class="dias">' + eixo.map(function(d) { return '<span' + (d === hoje ? ' class="h"' : '') + '>' + Number(d.slice(8, 10)) + '</span>'; }).join('') + '</div>';
+    h += '<div class="pr-leg"><span><i style="background:#c9a227"></i>Maior dia</span><span><i style="background:#2f5d9e"></i>Demais dias</span>' +
+      (doMes.indexOf(hoje) >= 0 && hora < 18 ? '<span><i style="background:repeating-linear-gradient(45deg,#8fb0dc 0 3px,#b4cbe8 3px 6px)"></i>Hoje (em andamento)</span>' : '') +
+      '<span><i style="border-top:2px dashed #d7b14a;height:0;width:14px;border-radius:0"></i>Média por dia útil</span></div>';
   }
   var at = DADOS_PORTAL.atualizado || '';
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(at)) {
@@ -577,6 +613,29 @@ function desenharProducao() {
   alvo.innerHTML = h;
 }
 function trocarMes(m) { MES_SEL = m; desenharProducao(); }
+var MESES_DISP = {}, MP_CX = null, MP_AB = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function fecharMesPortal() { if (MP_CX) { MP_CX.remove(); MP_CX = null; } }
+document.addEventListener('mousedown', function(e) { if (MP_CX && !MP_CX.contains(e.target) && !(e.target.closest && e.target.closest('#mpBtn'))) fecharMesPortal(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fecharMesPortal(); });
+window.addEventListener('resize', fecharMesPortal);
+function abrirMesPortal() {
+  if (MP_CX) { fecharMesPortal(); return; }
+  var anos = Object.keys(MESES_DISP).map(function(m) { return Number(m.slice(0, 4)); });
+  var a0 = Math.min.apply(null, anos), a1 = Math.max.apply(null, anos), ano = Number(MES_SEL.slice(0, 4));
+  var cx = document.createElement('div'); cx.className = 'mpCx'; document.body.appendChild(cx); MP_CX = cx;
+  function des() {
+    var h = '<div class="an"><button type="button" id="mpP"' + (ano <= a0 ? ' disabled' : '') + '>‹</button><span>' + ano + '</span><button type="button" id="mpN"' + (ano >= a1 ? ' disabled' : '') + '>›</button></div><div class="gr">';
+    for (var m = 0; m < 12; m++) { var v = ano + '-' + p2(m + 1); h += '<button type="button" data-v="' + v + '"' + (MESES_DISP[v] ? '' : ' disabled') + (v === MES_SEL ? ' class="on"' : '') + '>' + MP_AB[m] + '</button>'; }
+    cx.innerHTML = h + '</div>';
+    cx.querySelector('#mpP').onclick = function() { ano--; des(); };
+    cx.querySelector('#mpN').onclick = function() { ano++; des(); };
+    Array.prototype.forEach.call(cx.querySelectorAll('.gr button'), function(b) { b.onclick = function() { fecharMesPortal(); trocarMes(b.getAttribute('data-v')); }; });
+  }
+  des();
+  var r = document.getElementById('mpBtn').getBoundingClientRect(), y = r.bottom + 6;
+  if (y + cx.offsetHeight > window.innerHeight - 8) y = Math.max(8, r.top - cx.offsetHeight - 6);
+  cx.style.left = Math.max(8, Math.min(r.right - 272, window.innerWidth - 282)) + 'px'; cx.style.top = y + 'px';
+}
 
 function carregarPortal() {
   if (!URL_FLUXOGRAMAS) { ESTADO_PORTAL = 'erro'; desenharProducao(); return; }
