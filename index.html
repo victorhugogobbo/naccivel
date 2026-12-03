@@ -181,6 +181,12 @@
     .lg-btn .lg-sp { border-color:rgba(255,255,255,.35); border-top-color:#fff; }
     @keyframes lgg { to { transform:rotate(360deg); } }
     .lg-msg { display:none; }
+    .lg-msg.ok { display:table; margin:12px auto 0; padding:6px 14px; border-radius:999px; background:#ecfdf3; border:1px solid #abefc6; color:#067647; font-size:12.5px; font-weight:700; text-align:center; }
+    .lg-ola { margin:0 0 4px; font-size:17px; font-weight:700; color:#082542; }
+    .lg-txt { margin:0 0 16px; font-size:13px; color:#475467; line-height:1.5; }
+    .lg-forca { display:flex; gap:4px; margin:-8px 0 10px; } .lg-forca i { flex:1; height:5px; border-radius:9px; background:#e4e7ec; }
+    .lg-forca.f1 i:nth-child(1) { background:#f04438; } .lg-forca.f2 i:nth-child(-n+2) { background:#f79009; } .lg-forca.f3 i { background:#17b26a; }
+    #lgFraca { margin:0 0 12px; }
     .lg-msg.err { display:table; margin:12px auto 0; padding:6px 14px; border-radius:999px; background:#fef3f2; border:1px solid #fecdca; color:#b42318; font-size:12.5px; font-weight:700; line-height:1.4; text-align:center; }
     .lg-marca { display:flex; align-items:center; gap:11px; min-width:0; }
     .lg-marca i { width:38px; height:38px; border-radius:50%; border:2px solid #d7b14a; background:#0d3260; display:flex; align-items:center; justify-content:center; flex:none; }
@@ -355,7 +361,7 @@ function janelaEntrada() {
   j.setAttribute('onclick', 'if(event.target===this)fecharEntrada()');
   j.innerHTML = '<div class="jan" role="dialog" aria-modal="true" aria-label="Entrar na Central">' +
     '<div class="jan-top"><span class="lg-marca"><i><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg></i>' +
-    '<b>Entrar na Central<span class="s">Use seu CPF e a senha da Central</span></b></span>' +
+    '<b><span id="lgTit">Entrar na Central</span><span class="s" id="lgSub">Use seu CPF e a senha da Central</span></b></span>' +
     '<button type="button" class="jan-x" onclick="fecharEntrada()" aria-label="Fechar">×</button></div>' +
     '<div class="jan-corpo" id="janEntradaCorpo"></div></div>';
   document.body.appendChild(j);
@@ -368,7 +374,7 @@ function limparEntrada() {
 }
 
 function fecharEntrada() {
-  ENTRADA.fase = ''; ENTRADA.verificando = false;
+  ENTRADA.fase = ''; ENTRADA.verificando = false; ENTRADA.senha = '';
   limparEntrada();
   var j = document.getElementById('janEntrada'); if (j) j.classList.remove('on');
 }
@@ -407,6 +413,7 @@ function irParaCentral() {
 function formularioEntrada(erro) {
   if (!document.getElementById('janEntrada')) return;
   ENTRADA.fase = 'formulario';
+  lgTopo('Entrar na Central', 'Use seu CPF e a senha da Central');
   document.getElementById('janEntradaCorpo').innerHTML =
     '<div class="lg-chk" id="lgChk" style="display:' + (ENTRADA.verificando ? 'flex' : 'none') + '"><span class="lg-sp"></span><span id="lgChkTxt">Verificando se você já está conectado...</span></div>' +
     '<form id="lgForm" onsubmit="return lgEntrar(event)" autocomplete="on">' +
@@ -464,6 +471,81 @@ function lgAjuda() { var a = document.getElementById('lgAjuda'); if (a) a.classL
 function lgVer() { var s = document.getElementById('lgSenha'); if (s) s.type = s.type === 'password' ? 'text' : 'password'; }
 function lgAviso(t) { var m = document.getElementById('lgMsg'); if (!m) return; m.className = t ? 'lg-msg err' : 'lg-msg'; m.textContent = t || ''; }
 
+function naMolduraAgora() { return ENTRADA.modo === 'sim'; }
+function lgTopo(t, sub) { var a = document.getElementById('lgTit'), b = document.getElementById('lgSub'); if (a) a.textContent = t; if (b) b.textContent = sub; }
+
+// ===== Primeiro acesso dentro da própria janela (Chrome/Edge) =====
+// A Central responde "trocar": a janela vira "Crie a sua senha". Ao salvar, envia CPF + senha padrão + senha nova
+// (moldura invisível); a Central confere, grava a senha nova e devolve o acesso já pronto.
+var LG_FRACAS = ['12345', '123456', '1234567', '12345678', '111111', '000000', '123123', '654321', 'senha', 'abc123', 'qwerty'];
+function lgFraca(v) { return LG_FRACAS.indexOf(String(v).toLowerCase()) >= 0 || /^(.)\1+$/.test(v) || String(v).replace(/\D/g, '') === ENTRADA.cpf.replace(/\D/g, ''); }
+var LG_OLHO = '<button type="button" class="lg-olho" onclick="var i=this.previousElementSibling;i.type=i.type===\'password\'?\'text\':\'password\'" aria-label="Mostrar ou ocultar a senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+var LG_CAD = '<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+function formularioSenhaNova(nome, erro) {
+  if (!document.getElementById('janEntrada')) return;
+  clearTimeout(ENTRADA.tempo);
+  ENTRADA.fase = 'senha';
+  lgTopo('Crie a sua senha', 'Primeiro acesso à Central');
+  if (nome) ENTRADA.nome = nome;
+  document.getElementById('janEntradaCorpo').innerHTML =
+    '<form id="lgFormSn" onsubmit="return lgSalvarSenha(event)" autocomplete="off">' +
+    '<div class="lg-ola">Olá' + (ENTRADA.nome ? ', ' + esc(ENTRADA.nome) : '') + '! \uD83D\uDC4B</div>' +
+    '<p class="lg-txt">Este é o seu primeiro acesso. Por segurança, escolha agora uma senha só sua. Você vai usá-la sempre para entrar.</p>' +
+    '<label for="lgNova">Nova senha</label>' +
+    '<div class="lg-campo">' + LG_CAD + '<input id="lgNova" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" oninput="lgConferirSn()">' + LG_OLHO + '</div>' +
+    '<div class="lg-forca" id="lgForca"><i></i><i></i><i></i></div>' +
+    '<span class="lg-caps" id="lgFraca">\u26A0 Senha fraca: fácil de adivinhar</span>' +
+    '<label for="lgConf">Repita a nova senha</label>' +
+    '<div class="lg-campo" id="lgCampoConf">' + LG_CAD + '<input id="lgConf" type="password" placeholder="Digite de novo" autocomplete="new-password" oninput="lgConferirSn()">' + LG_OLHO + '</div>' +
+    '<button class="lg-btn apagado" id="lgBtnSn" type="submit"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Criar senha e entrar</span></button>' +
+    '<div class="lg-msg" id="lgMsg"></div></form>';
+  if (erro) lgAviso(erro);
+  document.getElementById('lgNova').focus();
+}
+function lgConferirSn() {
+  var n = document.getElementById('lgNova').value, c = document.getElementById('lgConf').value;
+  var r1 = n.length >= 6, r2 = !!n && !lgFraca(n), r3 = !!n && n === c;
+  var nv = !n ? 0 : (!r1 || !r2) ? 1 : (n.length >= 8 && /\d/.test(n) && /[a-z]/i.test(n)) ? 3 : 2;
+  document.getElementById('lgForca').className = 'lg-forca' + (nv ? ' f' + nv : '');
+  document.getElementById('lgFraca').classList.toggle('on', r1 && !r2);
+  document.getElementById('lgCampoConf').classList.toggle('valido', r1 && r3);
+  document.getElementById('lgBtnSn').classList.toggle('apagado', !(r1 && r2 && r3));
+  lgAviso('');
+}
+function lgSalvarSenha(ev) {
+  if (ev) ev.preventDefault();
+  var n = document.getElementById('lgNova').value, c = document.getElementById('lgConf').value;
+  if (n.length < 6) { lgAviso('A senha precisa ter pelo menos 6 caracteres.'); return false; }
+  if (lgFraca(n)) { lgAviso(n.replace(/\D/g, '') === ENTRADA.cpf.replace(/\D/g, '') ? 'A senha não pode ser o seu CPF.' : 'Essa senha é muito fácil de adivinhar. Escolha outra.'); return false; }
+  if (n !== c) { lgAviso('As duas senhas não são iguais.'); return false; }
+  if (n === ENTRADA.senha) { lgAviso('A nova senha precisa ser diferente da senha padrão.'); return false; }
+  if (!ENTRADA.senha) { formularioEntrada('Entre de novo com o CPF e a senha padrão.'); return false; }
+  var b = document.getElementById('lgBtnSn');
+  b.classList.add('ocupado'); b.innerHTML = '<span class="lg-sp"></span><span>Salvando...</span>';
+  ENTRADA.fase = 'salvandoSenha';
+  limparEntrada();
+  var fr = document.createElement('iframe');
+  fr.id = 'nacLoginFrame'; fr.name = 'nacLoginFrame'; fr.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden'; fr.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(fr);
+  var f = document.createElement('form');
+  f.id = 'nacLoginForm'; f.method = 'POST'; f.action = LINK_CENTRAL; f.target = 'nacLoginFrame'; f.style.display = 'none';
+  [['a', 'senha'], ['cpf', ENTRADA.cpf.replace(/\D/g, '')], ['senha', ENTRADA.senha], ['nova', n], ['emb', '1']].forEach(function(par) {
+    var i = document.createElement('input'); i.type = 'hidden'; i.name = par[0]; i.value = par[1]; f.appendChild(i);
+  });
+  document.body.appendChild(f);
+  ENTRADA.tempo = setTimeout(function() { if (ENTRADA.fase === 'salvandoSenha') formularioSenhaNova('', 'Não foi possível salvar agora. Tente de novo.'); }, 25000);
+  f.submit();
+  return false;
+}
+function lgSenhaCriada() {
+  clearTimeout(ENTRADA.tempo);
+  ENTRADA.fase = 'senhaCriada'; ENTRADA.senha = '';
+  var m = document.getElementById('lgMsg'), b = document.getElementById('lgBtnSn');
+  if (b) b.innerHTML = '<span class="lg-sp"></span><span>Entrando...</span>';
+  if (m) { m.className = 'lg-msg ok'; m.textContent = '\u2713 Senha criada! Entrando na Central...'; }
+  setTimeout(irParaCentral, 1100);
+}
+
 // Envia CPF e senha (formulário POST): a senha não passa pelo endereço da página.
 function lgEntrar(ev) {
   if (ev) ev.preventDefault();
@@ -472,6 +554,7 @@ function lgEntrar(ev) {
   if (cpf.length !== 11) { lgAviso('Informe o CPF com 11 dígitos.'); return false; }
   if (!senha) { lgAviso('Informe a senha.'); return false; }
   ENTRADA.cpf = document.getElementById('lgCpf').value;
+  ENTRADA.senha = naMolduraAgora() ? senha : '';   // só na memória: se for o primeiro acesso, a mesma janela pede a senha nova
   var b = document.getElementById('lgBtn');
   b.classList.add('ocupado');
   b.innerHTML = '<span class="lg-sp"></span><span>Entrando...</span>';
@@ -790,7 +873,15 @@ window.addEventListener('message', function(e) { if (e.data === 'nac-voltar-port
       ENTRADA.verificando = false; clearTimeout(ENTRADA.tempo); lembrarMoldura('sim'); ENTRADA.modo = 'sim';
       if (d.nacStatus === 'ok') { ENTRADA.fase = 'reconhecido'; lgChkFim(true); setTimeout(function() { if (ENTRADA.fase === 'reconhecido') irParaCentral(); }, 700); } else lgChkFim(false);
     }
-    else if (d.nacLogin && ENTRADA.fase === 'enviando') { if (d.nacLogin === 'ok') irParaCentral(); else formularioEntrada(String(d.msg || 'Não foi possível entrar.').slice(0, 200)); }
+    else if (d.nacLogin && ENTRADA.fase === 'enviando') {
+      if (d.nacLogin === 'ok') { ENTRADA.senha = ''; irParaCentral(); }
+      else if (d.nacLogin === 'trocar') formularioSenhaNova(String(d.nome || '').slice(0, 40));
+      else formularioEntrada(String(d.msg || 'Não foi possível entrar.').slice(0, 200));
+    }
+    else if (d.nacLogin && ENTRADA.fase === 'salvandoSenha') {
+      if (d.nacLogin === 'ok') lgSenhaCriada();
+      else formularioSenhaNova('', String(d.msg || 'Não foi possível salvar a senha.').slice(0, 200));
+    }
   }
   if (e.data === 'nac-central-ok') { CENTRAL_OK = true; var f = document.getElementById('falhaCentral'); if (f) f.style.display = 'none'; }
 });
