@@ -490,6 +490,7 @@ function lgEntrar(ev) {
     ENTRADA.tempo = setTimeout(function() { if (ENTRADA.fase === 'enviando') formularioEntrada('Não foi possível entrar agora. Tente de novo.'); }, 25000);
   } else {
     marcarAcesso();
+    try { sessionStorage.setItem('nacLgCpf', ENTRADA.cpf); } catch (e) {}   // se a senha estiver errada, a Central devolve para cá e o CPF volta preenchido
   }
   document.body.appendChild(f);
   f.submit();
@@ -793,7 +794,24 @@ window.addEventListener('message', function(e) { if (e.data === 'nac-voltar-port
   }
   if (e.data === 'nac-central-ok') { CENTRAL_OK = true; var f = document.getElementById('falhaCentral'); if (f) f.style.display = 'none'; }
 });
+// Senha errada no modo sem moldura (Firefox, Safari, celular): a Central devolve para "#/entrar?e=mensagem".
+// O portal abre normalmente e reabre a janela de entrar com o erro na pílula vermelha e o CPF já preenchido.
+var VOLTOU_ERRO = (function() {
+  var m = /^#\/?entrar(?:\?e=(.*))?$/.exec(location.hash || '');
+  if (!m) return '';
+  var t = ''; try { t = decodeURIComponent(m[1] || ''); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search + '#/'); } catch (e) { location.hash = '#/'; }
+  try { localStorage.removeItem('nacAcessoEm'); } catch (e) {}
+  return (t || 'Não foi possível entrar.').slice(0, 200);
+})();
 desenhar();
+if (VOLTOU_ERRO) {
+  ENTRADA.modo = entradaModo();
+  try { ENTRADA.cpf = sessionStorage.getItem('nacLgCpf') || ''; } catch (e) {}
+  limparEntrada();
+  janelaEntrada().classList.add('on');
+  formularioEntrada(VOLTOU_ERRO);
+}
 </script>
 </body>
 </html>
