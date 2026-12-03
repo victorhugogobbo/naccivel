@@ -97,7 +97,11 @@
     .pr-med span { position:absolute; right:0; top:-17px; font-size:10px; font-weight:bold; color:#8a5a00; background:#fff; padding:0 4px; }
     .dias span.h { color:#082542; font-weight:bold; }
     .pr-leg { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11px; color:#667085; margin-top:10px; }
-    .pr-leg .pr-at { margin-left:auto; font-size:11.5px; color:#667085; }
+    .pr-at { margin-left:auto; display:inline-flex; align-items:center; gap:6px; background:#f2f4f7; border:1px solid #e4e7ec; color:#475467; border-radius:999px; padding:4px 11px; font-size:11.5px; transition:background .4s, color .4s, border-color .4s; }
+    .pr-at.novo { background:#ecfdf3; border-color:#abefc6; color:#067647; font-weight:700; }
+    .pr-at.novo b { width:7px; height:7px; border-radius:50%; background:#17b26a; animation:prPulso 1.6s ease-in-out infinite; }
+    @keyframes prPulso { 0%,100% { box-shadow:0 0 0 0 rgba(23,178,106,.45); } 50% { box-shadow:0 0 0 4px rgba(23,178,106,0); } }
+    .pr-rodape .pr-at { margin-left:0; }
     .pr-leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
     .fer-it.prox { position:relative; border:2px solid #d7b14a; background:#fffcf2; }
     .fer-it.prox:after { content:"Próximo"; position:absolute; top:-9px; right:10px; background:#d7b14a; color:#082542; font:bold 10px Arial,sans-serif; padding:2px 8px; border-radius:999px; }
@@ -635,7 +639,14 @@ function desenharProducao() {
   }
   var at = DADOS_PORTAL.atualizado || '';
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(at)) {
-    var atTxt = '<span class="pr-at">Atualizado em ' + at.slice(8, 10) + '/' + at.slice(5, 7) + '/' + at.slice(0, 4) + ' às ' + at.slice(11, 16) + '</span>';
+    // pílula verde durante o próprio minuto da atualização; depois vira a pílula cinza
+    var atFim = new Date(+at.slice(0, 4), +at.slice(5, 7) - 1, +at.slice(8, 10), +at.slice(11, 13), +at.slice(14, 16)).getTime() + 60000;
+    var falta = atFim - Date.now(), atNovo = falta > 0 && falta <= 60000;
+    clearTimeout(TIMER_AT);
+    if (atNovo) TIMER_AT = setTimeout(function() { var e = document.querySelector('.pr-at.novo'); if (e) { e.classList.remove('novo'); e.innerHTML = e.getAttribute('data-cinza'); } }, falta);
+    var atBase = 'Atualizado em ' + at.slice(8, 10) + '/' + at.slice(5, 7) + '/' + at.slice(0, 4) + ' às ' + at.slice(11, 16);
+    var atCinza = '<span class="pr-rel">🕒</span>' + atBase;
+    var atTxt = '<span class="pr-at' + (atNovo ? ' novo' : '') + '" data-cinza="' + atCinza.replace(/"/g, '&quot;') + '">' + (atNovo ? '<b></b>' + atBase : atCinza) + '</span>';
     // na mesma linha das legendas, à direita (sem gráfico no mês, fica sozinho embaixo)
     if (h.indexOf('<div class="pr-leg">') >= 0) h = h.replace(/<\/div>$/, atTxt + '</div>'); else h += '<div class="pr-rodape">' + atTxt + '</div>';
   }
@@ -683,6 +694,7 @@ function carregarPortal() {
   tag.src = URL_FLUXOGRAMAS + (URL_FLUXOGRAMAS.indexOf('?') < 0 ? '?' : '&') + 'dados=portal&callback=' + nome;
   document.head.appendChild(tag);
 }
+var TIMER_AT = null;
 function iniciarCartoesHome() {
   // mostra na hora os últimos dados guardados neste navegador (feriados locais e produção); a leitura nova atualiza em seguida
   if (!DADOS_PORTAL) { try { var g = JSON.parse(localStorage.getItem('nacPortalDados') || 'null'); if (g && g.dias) DADOS_PORTAL = g; } catch (e) {} }
