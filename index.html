@@ -867,6 +867,8 @@ document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { fec
 // "Voltar ao portal" dentro da Central (que abre em moldura aqui): ela avisa e a página volta ao início.
 window.addEventListener('pageshow', function(e) { if (e.persisted) { fecharEntrada(); desenhar(); } });
 window.addEventListener('message', function(e) { if (e.data === 'nac-voltar-portal') { location.hash = '#/'; }
+  // "Sair" dentro da Central: esquece o acesso recente (a próxima entrada pede CPF e senha) e volta ao início.
+  if (e.data === 'nac-sair') { try { localStorage.removeItem('nacAcessoEm'); } catch (x) {} location.hash = '#/'; }
   var d = e.data;
   if (d && typeof d === 'object') {
     if (d.nacStatus && ENTRADA.verificando && ENTRADA.fase === 'formulario') {
@@ -887,6 +889,11 @@ window.addEventListener('message', function(e) { if (e.data === 'nac-voltar-port
 });
 // Senha errada no modo sem moldura (Firefox, Safari, celular): a Central devolve para "#/entrar?e=mensagem".
 // O portal abre normalmente e reabre a janela de entrar com o erro na pílula vermelha e o CPF já preenchido.
+// Saiu da Central (modo sem moldura): ela volta para "#/saiu". Esquece o acesso recente e mostra o início.
+if (/^#\/?saiu$/.test(location.hash || '')) {
+  try { localStorage.removeItem('nacAcessoEm'); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search + '#/'); } catch (e) { location.hash = '#/'; }
+}
 var VOLTOU_ERRO = (function() {
   var m = /^#\/?entrar(?:\?e=(.*))?$/.exec(location.hash || '');
   if (!m) return '';
