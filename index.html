@@ -7,11 +7,6 @@
   <meta name="theme-color" content="#082542">
   <meta name="apple-mobile-web-app-title" content="NAC Conecta">
   <meta name="application-name" content="NAC Conecta">
-  <!-- Atalho do celular que abre como aplicativo (Chrome e Safari), com o ícone do NAC -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest">
   <!-- Ícones primeiro: o celular guarda o ícone do atalho a partir daqui -->
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
@@ -28,10 +23,9 @@
 
     // No Chrome/Edge do computador abre dentro do site (fica www.naccivel.com.br na barra).
     // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
-    // Aberto pelo atalho da tela de início (como aplicativo): também abre dentro do site,
-    // senão o celular sai do aplicativo e abre o endereço do Google no navegador.
-    var APP = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    var DENTRO = !ATALHO && (APP || (function () {
+    // (No iPhone, o NAC Conecta dentro do site dá erro 401 do Google: no celular sempre vai direto.)
+    var APP = false;
+    var DENTRO = !ATALHO && ((function () {
       var ua = navigator.userAgent;
       return !/iPhone|iPad|iPod|Android|Mobile/i.test(ua) && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
     })());
