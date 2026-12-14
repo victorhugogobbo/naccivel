@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NAC Conecta · NAC Cível</title>
+  <title>NAC Conecta</title>
   <meta name="theme-color" content="#082542">
   <meta name="apple-mobile-web-app-title" content="NAC Conecta">
-  <!-- Ícones primeiro: o celular guarda o ícone do atalho a partir daqui, antes de seguir para o NAC Conecta -->
+  <meta name="application-name" content="NAC Conecta">
+  <!-- Ícones primeiro: o celular guarda o ícone do atalho a partir daqui -->
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -14,26 +15,82 @@
   <script>
     // Endereço do NAC Conecta (a mesma implantação da Central, com ?app=conecta).
     var LINK_CONECTA = 'https://script.google.com/macros/s/AKfycbzI-iDaYAhLxIMtjbozqYYp6d3R3puS7gGh9b7_hIiFtPzruc217pZT5lQbA5w_HPCL_A/exec?app=conecta';
+
+    // www.naccivel.com.br/?atalho  →  página para pôr o NAC Conecta na tela de início do celular (com o ícone).
+    // O endereço volta a ser www.naccivel.com.br antes de salvar, então o atalho abre direto o NAC Conecta.
+    var ATALHO = /[?&#]atalho\b/i.test(location.search + location.hash);
+    if (ATALHO) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+
     // No Chrome/Edge do computador abre dentro do site (fica www.naccivel.com.br na barra).
     // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
-    var DENTRO = (function () {
+    var DENTRO = !ATALHO && (function () {
       var ua = navigator.userAgent;
       return !/iPhone|iPad|iPod|Android|Mobile/i.test(ua) && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
     })();
-    // Segue para o NAC Conecta só depois de a página (com os ícones) terminar de carregar: assim o atalho mantém o ícone.
-    if (!DENTRO) {
+    if (!DENTRO && !ATALHO) {
       var ir = function () { location.replace(LINK_CONECTA); };
       if (document.readyState === 'complete') setTimeout(ir, 150);
       else window.addEventListener('load', function () { setTimeout(ir, 150); });
     }
   </script>
   <style>
-    html,body{margin:0;height:100%;background:#f5f7fa;overflow:hidden}
+    html,body{margin:0;height:100%;background:#f5f7fa;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0b1b2b}
     iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f5f7fa}
+    .at{display:none;min-height:100%;box-sizing:border-box;padding:36px 22px 28px;max-width:460px;margin:0 auto}
+    body.atalho .at{display:block}
+    body.atalho iframe{display:none}
+    body.atalho{overflow:auto}
+    .lg{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+    .lg img{width:54px;height:54px;border-radius:14px}
+    .lg b{display:block;font-size:21px;color:#082542}.lg b em{font-style:normal;color:#b08a1e}
+    .lg span{display:block;font-size:11px;color:#667085;font-weight:700;letter-spacing:.06em}
+    h1{font-size:21px;margin:0 0 6px}
+    .s{font-size:14px;color:#667085;margin:0 0 20px;line-height:1.5}
+    .cx{background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:6px 16px;margin-bottom:14px}
+    .cx h2{font-size:13px;color:#667085;margin:10px 0 2px;font-weight:700}
+    ol{margin:6px 0 10px;padding-left:20px;font-size:14.5px;line-height:1.6}
+    ol b{color:#082542}
+    .ic{display:inline-flex;vertical-align:-3px;width:18px;height:18px}
+    .ic svg{width:18px;height:18px;fill:none;stroke:#2f6fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .bt{display:block;text-align:center;background:#082542;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:14px;margin-top:18px;font-size:15px}
+    .nt{font-size:12.5px;color:#667085;margin-top:14px;line-height:1.5;text-align:center}
   </style>
 </head>
 <body>
   <iframe id="app" title="NAC Conecta" allow="clipboard-write; clipboard-read"></iframe>
-  <script>if (DENTRO) document.getElementById('app').src = LINK_CONECTA; else document.getElementById('app').style.display = 'none';</script>
+
+  <div class="at">
+    <div class="lg"><img src="apple-touch-icon.png" alt=""><div><b>NAC <em>Conecta</em></b><span>NAC CÍVEL · TJGO</span></div></div>
+    <h1>Colocar na tela de início</h1>
+    <p class="s">Assim o NAC Conecta fica no celular como um aplicativo, com o ícone do NAC.</p>
+    <div class="cx">
+      <h2>iPhone (Safari ou Chrome)</h2>
+      <ol>
+        <li>Toque em <b>Compartilhar</b> <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span> (no Chrome, fica na barra de endereço).</li>
+        <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
+        <li>Confira o nome <b>NAC Conecta</b> e toque em <b>Adicionar</b>.</li>
+      </ol>
+    </div>
+    <div class="cx">
+      <h2>Android (Chrome)</h2>
+      <ol>
+        <li>Toque nos <b>três pontinhos</b> ⋮ no canto de cima.</li>
+        <li>Escolha <b>Adicionar à tela inicial</b> e confirme.</li>
+      </ol>
+    </div>
+    <a class="bt" id="abrir" href="#">Abrir o NAC Conecta</a>
+    <div class="nt">Depois de adicionar, é só tocar no ícone: ele abre direto a tela de entrar.</div>
+  </div>
+
+  <script>
+    if (ATALHO) {
+      document.body.classList.add('atalho');
+      document.getElementById('abrir').href = LINK_CONECTA;
+    } else if (DENTRO) {
+      document.getElementById('app').src = LINK_CONECTA;
+    } else {
+      document.getElementById('app').style.display = 'none';
+    }
+  </script>
 </body>
 </html>
