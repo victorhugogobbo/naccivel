@@ -25,7 +25,9 @@
     // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
     // (No iPhone, o NAC Conecta dentro do site dá erro 401 do Google: no celular sempre vai direto.)
     var APP = false;
-    var DENTRO = !ATALHO && ((function () {
+    // Se o navegador já recusou abrir dentro do site antes (erro 401 do Google), vai direto.
+    var RECUSOU = false; try { RECUSOU = localStorage.getItem('nacConectaMoldura') === 'nao'; } catch (e) {}
+    var DENTRO = !ATALHO && !RECUSOU && ((function () {
       var ua = navigator.userAgent;
       return !/iPhone|iPad|iPod|Android|Mobile/i.test(ua) && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
     })());
@@ -89,18 +91,19 @@
       document.body.classList.add('atalho');
       document.getElementById('abrir').href = LINK_CONECTA;
     } else if (DENTRO) {
-      var fr = document.getElementById('app'), carregou = false;
-      fr.onload = function () { carregou = true; };
+      // Abre dentro do site. O NAC Conecta avisa quando abriu ("nac-conecta-ok"). Se o Google recusar
+      // (erro 401: acontece quando o navegador bloqueia o acesso do Google dentro do site, por exemplo sem conta Google conectada),
+      // em poucos segundos o site vai direto para o endereço do Google e lembra disso nas próximas vezes.
+      var fr = document.getElementById('app'), abriu = false;
+      window.addEventListener('message', function (e) { if (e.data === 'nac-conecta-ok' || e.data === 'nac-central-ok') abriu = true; });
+      fr.onload = function () {
+        setTimeout(function () {
+          if (abriu) return;
+          try { localStorage.setItem('nacConectaMoldura', 'nao'); } catch (e) {}
+          location.replace(LINK_CONECTA);
+        }, 3000);
+      };
       fr.src = LINK_CONECTA;
-      // No aplicativo do celular: se em 12 s não abrir, mostra um botão para abrir pelo navegador.
-      if (APP) setTimeout(function () {
-        if (carregou) return;
-        var a = document.createElement('a');
-        a.href = LINK_CONECTA; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = 'Não abriu? Toque aqui para abrir o NAC Conecta';
-        a.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:9;background:#082542;color:#fff;text-align:center;padding:14px;border-radius:12px;font:700 14px -apple-system,Arial,sans-serif;text-decoration:none';
-        document.body.appendChild(a);
-      }, 12000);
     } else {
       document.getElementById('app').style.display = 'none';
     }
