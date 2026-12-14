@@ -5,59 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NAC Conecta · NAC Cível</title>
   <meta name="theme-color" content="#082542">
+  <script>
+    // Endereço do NAC Conecta (a mesma implantação da Central, com ?app=conecta).
+    var LINK_CONECTA = 'https://script.google.com/macros/s/AKfycbzI-iDaYAhLxIMtjbozqYYp6d3R3puS7gGh9b7_hIiFtPzruc217pZT5lQbA5w_HPCL_A/exec?app=conecta';
+    // No Chrome/Edge do computador abre dentro do site (fica www.naccivel.com.br na barra).
+    // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
+    (function () {
+      var ua = navigator.userAgent;
+      var dentro = !/iPhone|iPad|iPod|Android|Mobile/i.test(ua) && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
+      if (!dentro) location.replace(LINK_CONECTA);
+    })();
+  </script>
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
   <style>
-    html,body{margin:0;height:100%;background:#f5f7fa;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#0b1b2b}
-    iframe.app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f5f7fa}
-    .abrindo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f5f7fa;z-index:2;transition:opacity .25s}
-    .abrindo.some{opacity:0;pointer-events:none}
-    .cx{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:14px;color:#475467}
-    .cx b{color:#082542;font-size:16px}
-    .gira{width:34px;height:34px;border-radius:50%;border:3px solid #e6e8ec;border-top-color:#082542;animation:g .8s linear infinite}
-    @keyframes g{to{transform:rotate(360deg)}}
-    .cx a{color:#082542;font-weight:700;font-size:13px;display:none}
-    .cx a.on{display:inline}
+    html,body{margin:0;height:100%;background:#f5f7fa;overflow:hidden}
+    iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f5f7fa}
   </style>
 </head>
 <body>
-  <div class="abrindo" id="abrindo">
-    <div class="cx">
-      <div class="gira"></div>
-      <b>NAC Conecta</b>
-      <span>Abrindo…</span>
-      <a id="lk" href="#">Demorando? Toque aqui para abrir</a>
-    </div>
-  </div>
-  <script>
-    // Endereço do NAC Conecta (a mesma implantação da Central, com ?app=conecta).
-    var LINK_CONECTA = 'https://script.google.com/macros/s/AKfycbzI-iDaYAhLxIMtjbozqYYp6d3R3puS7gGh9b7_hIiFtPzruc217pZT5lQbA5w_HPCL_A/exec?app=conecta';
-
-    var lk = document.getElementById('lk');
-    lk.href = LINK_CONECTA;
-
-    // No Chrome/Edge do computador abre dentro do site (fica www.naccivel.com.br na barra).
-    // No celular, Safari e Firefox abre direto (dentro do site eles bloqueiam o acesso).
-    function dentroDoSite() {
-      var ua = navigator.userAgent;
-      if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return false;
-      return /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
-    }
-
-    if (!dentroDoSite()) {
-      location.replace(LINK_CONECTA);
-    } else {
-      var f = document.createElement('iframe');
-      f.className = 'app';
-      f.title = 'NAC Conecta';
-      f.allow = 'clipboard-write; clipboard-read';
-      f.src = LINK_CONECTA;
-      f.onload = function () { document.getElementById('abrindo').classList.add('some'); };
-      document.body.appendChild(f);
-      setTimeout(function () { lk.classList.add('on'); }, 12000);
-    }
-  </script>
+  <iframe id="app" title="NAC Conecta" allow="clipboard-write; clipboard-read"></iframe>
+  <script>document.getElementById('app').src = LINK_CONECTA;</script>
 </body>
 </html>
