@@ -28,10 +28,13 @@
 
     // No Chrome/Edge do computador abre dentro do site (fica www.naccivel.com.br na barra).
     // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
-    var DENTRO = !ATALHO && (function () {
+    // Aberto pelo atalho da tela de início (como aplicativo): também abre dentro do site,
+    // senão o celular sai do aplicativo e abre o endereço do Google no navegador.
+    var APP = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var DENTRO = !ATALHO && (APP || (function () {
       var ua = navigator.userAgent;
       return !/iPhone|iPad|iPod|Android|Mobile/i.test(ua) && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
-    })();
+    })());
     if (!DENTRO && !ATALHO) {
       var ir = function () { location.replace(LINK_CONECTA); };
       if (document.readyState === 'complete') setTimeout(ir, 150);
@@ -92,7 +95,18 @@
       document.body.classList.add('atalho');
       document.getElementById('abrir').href = LINK_CONECTA;
     } else if (DENTRO) {
-      document.getElementById('app').src = LINK_CONECTA;
+      var fr = document.getElementById('app'), carregou = false;
+      fr.onload = function () { carregou = true; };
+      fr.src = LINK_CONECTA;
+      // No aplicativo do celular: se em 12 s não abrir, mostra um botão para abrir pelo navegador.
+      if (APP) setTimeout(function () {
+        if (carregou) return;
+        var a = document.createElement('a');
+        a.href = LINK_CONECTA; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'Não abriu? Toque aqui para abrir o NAC Conecta';
+        a.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:9;background:#082542;color:#fff;text-align:center;padding:14px;border-radius:12px;font:700 14px -apple-system,Arial,sans-serif;text-decoration:none';
+        document.body.appendChild(a);
+      }, 12000);
     } else {
       document.getElementById('app').style.display = 'none';
     }
