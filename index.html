@@ -11,13 +11,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.webmanifest?v=2">
+  <link rel="manifest" href="/manifest.webmanifest?v=2">
   <!-- Ícones primeiro: o celular guarda o ícone do atalho a partir daqui -->
-  <link rel="icon" href="favicon.ico?v=2" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="conecta-32.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="conecta-192.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="conecta-180.png">
-  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="conecta-180.png">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/conecta-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/conecta-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/conecta-180.png">
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/conecta-180.png">
   <script>
     // Endereço do NAC Conecta (a mesma implantação da Central, com ?app=conecta).
     var LINK_CONECTA = 'https://script.google.com/macros/s/AKfycbzI-iDaYAhLxIMtjbozqYYp6d3R3puS7gGh9b7_hIiFtPzruc217pZT5lQbA5w_HPCL_A/exec?app=conecta';
@@ -25,7 +25,7 @@
     // www.naccivel.com.br/?atalho  →  página para pôr o NAC Conecta na tela de início do celular (com o ícone).
     // O endereço volta a ser www.naccivel.com.br antes de salvar, então o atalho abre direto o NAC Conecta.
     var ATALHO = /[?&#]atalho\b/i.test(location.search + location.hash);
-    if (ATALHO) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    if (ATALHO) { try { history.replaceState(null, '', '/'); } catch (e) {} }
 
     // No Chrome/Edge do computador abre dentro do site (fica www.naccivel.com.br na barra).
     // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
@@ -71,7 +71,7 @@
   <iframe id="app" title="NAC Conecta" allow="clipboard-write; clipboard-read"></iframe>
 
   <div class="at">
-    <div class="lg"><img src="conecta-180.png" alt=""><div><b>NAC <em>Conecta</em></b><span>NAC CÍVEL · TJGO</span></div></div>
+    <div class="lg"><img src="/conecta-180.png" alt=""><div><b>NAC <em>Conecta</em></b><span>NAC CÍVEL · TJGO</span></div></div>
     <h1>Colocar na tela de início</h1>
     <p class="s">Assim o NAC Conecta fica no celular como um aplicativo, com o ícone do NAC.</p>
     <div class="cx">
@@ -108,6 +108,9 @@
         if (e.data === 'nac-conecta-ok' || e.data === 'nac-central-ok') {
           abriu = true; clearTimeout(espera);
           try { localStorage.removeItem('nacConectaMoldura2'); } catch (x) {}
+          // Depois que o NAC Conecta abre, a barra mostra www.naccivel.com.br/conecta
+          // (a pasta /conecta do site tem uma cópia desta página, então o endereço também funciona ao recarregar ou salvar).
+          try { if (location.pathname !== '/conecta' || location.search) history.replaceState(null, '', '/conecta'); } catch (x) {}
         }
       });
       fr.onload = function () {
