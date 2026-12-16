@@ -31,8 +31,9 @@
     // No celular, Safari e Firefox vai direto ao NAC Conecta (dentro do site eles bloqueiam o acesso).
     // Aberto pelo atalho da tela de início (como aplicativo): tenta abrir dentro do site.
     var APP = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    // Se o navegador já recusou abrir dentro do site antes (erro 401 do Google), vai direto.
-    var RECUSOU = false; try { RECUSOU = localStorage.getItem('nacConectaMoldura') === 'nao'; } catch (e) {}
+    // Se o navegador recusou abrir dentro do site há pouco (erro 401 do Google), vai direto.
+    // A lembrança vale só 3 dias (chave nova "nacConectaMoldura2": a antiga, que podia ter ficado marcada por uma demora, é ignorada).
+    var RECUSOU = false; try { var rc = Number(localStorage.getItem('nacConectaMoldura2') || 0); RECUSOU = rc > 0 && (Date.now() - rc) < 3 * 86400000; localStorage.removeItem('nacConectaMoldura'); } catch (e) {}
     var DENTRO = !ATALHO && (APP || (!RECUSOU && (function () {
       var ua = navigator.userAgent;
       return !/iPhone|iPad|iPod|Android|Mobile/i.test(ua) && /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|OPR\//.test(ua);
@@ -99,15 +100,23 @@
     } else if (DENTRO) {
       // Abre dentro do site. O NAC Conecta avisa quando abriu ("nac-conecta-ok"). Se o Google recusar
       // (erro 401: acontece quando o navegador bloqueia o acesso do Google dentro do site, por exemplo sem conta Google conectada),
-      // em poucos segundos o site vai direto para o endereço do Google e lembra disso nas próximas vezes.
-      var fr = document.getElementById('app'), abriu = false;
-      window.addEventListener('message', function (e) { if (e.data === 'nac-conecta-ok' || e.data === 'nac-central-ok') abriu = true; });
+      // o site vai direto para o endereço do Google e lembra disso por 3 dias.
+      // Espera até 15 s: o Google às vezes demora para abrir (principalmente logo depois de publicar uma versão nova),
+      // e uma demora não pode tirar o endereço www.naccivel.com.br da barra.
+      var fr = document.getElementById('app'), abriu = false, espera = null;
+      window.addEventListener('message', function (e) {
+        if (e.data === 'nac-conecta-ok' || e.data === 'nac-central-ok') {
+          abriu = true; clearTimeout(espera);
+          try { localStorage.removeItem('nacConectaMoldura2'); } catch (x) {}
+        }
+      });
       fr.onload = function () {
-        setTimeout(function () {
+        if (espera || abriu) return;
+        espera = setTimeout(function () {
           if (abriu) return;
-          if (!APP) { try { localStorage.setItem('nacConectaMoldura', 'nao'); } catch (e) {} }
+          if (!APP) { try { localStorage.setItem('nacConectaMoldura2', String(Date.now())); } catch (e) {} }
           location.replace(LINK_CONECTA);
-        }, 3000);
+        }, 15000);
       };
       fr.src = LINK_CONECTA;
     } else {
